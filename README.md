@@ -3,7 +3,7 @@ Go FakeJNI implementation for calling JNI libraries from Go, with limited Androi
 
 # Example
 
-The Linux example requires Go 1.25 or newer, cgo, `libdl`, and a C++11 compiler. It uses the JNI header bundled in this repository.
+The Linux example requires the Go toolchain selected by `go.mod`, cgo, `libdl`, and a C++11 compiler. It uses the JNI header bundled in this repository.
 
 ```bash
 ./example/java/build.sh
@@ -24,9 +24,10 @@ go fmt ./...
 go vet ./...
 go test ./...
 go build ./...
+go run golang.org/x/vuln/cmd/govulncheck@v1.6.0 ./...
 ```
 
-Linux CI runs the same checks, including the native integration smoke test.
+Linux CI runs the same checks, including the native integration smoke test and Go vulnerability scan.
 
 # TODO
 

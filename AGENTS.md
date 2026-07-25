@@ -31,10 +31,11 @@ go mod download
 go build ./...
 go test ./...
 go vet ./...
+go run golang.org/x/vuln/cmd/govulncheck@v1.6.0 ./...
 go fmt ./...
 ```
 
-`go build ./...`, `go test ./...`, and `go vet ./...` are expected to pass and are enforced by `.github/workflows/ci.yml`. The test command includes the native integration smoke test.
+`go build ./...`, `go test ./...`, `go vet ./...`, and `govulncheck` are expected to pass and are enforced by `.github/workflows/ci.yml`. The test command includes the native integration smoke test.
 
 Build and run the example from the repository root:
 
@@ -64,7 +65,7 @@ go run ./example -library /tmp/libhello.so
 
 ## Important Files
 
-- `go.mod`: Module path, Go 1.25 language directive, and dependencies.
+- `go.mod`: Module path, Go 1.25 language directive, Go 1.26.5 toolchain, and dependencies.
 - `gojni/jnistate.go`: Singleton runtime, dispatch, allocation, strings, and reference frames.
 - `gojni/jclass.go`: Fluent class/member registration and handler lookup.
 - `gojni/args.go`: JNI descriptor parsing and handler argument contract.
@@ -78,7 +79,7 @@ go run ./example -library /tmp/libhello.so
 
 ## Runtime/Tooling Preferences
 
-- Use Go modules and Go 1.25 or newer, as declared by `go.mod`.
+- Use Go modules. `go.mod` keeps a Go 1.25 language baseline and selects the patched Go 1.26.5 toolchain.
 - cgo and a working C compiler are required. The example additionally requires Linux/POSIX `dlopen`, `libdl`, and a C++11 compiler; it uses the repository's bundled JNI header.
 - No Node/Bun package manager, Gradle build, or container definition exists. Linux CI is defined in `.github/workflows/ci.yml`.
 - Android builds require an NDK clang toolchain and `CGO_ENABLED=1`. The README recipe remains environment-specific; validate target architecture and NDK paths before using it.
@@ -91,4 +92,4 @@ go run ./example -library /tmp/libhello.so
 - There is no third-party test framework or coverage threshold.
 - Tests that replace the process-global JNI state must not run in parallel; restore it with `t.Cleanup` to prevent order dependence.
 - Exercise ABI-sensitive behavior explicitly: variadic argument conversion, receiver position, string acquire/release ownership, local/global references, sentinels, and unsupported fatal paths (the latter in subprocesses).
-- Before claiming a change is complete, run `go build ./...`, `go test ./...`, and `go vet ./...`.
+- Before claiming a change is complete, run `go build ./...`, `go test ./...`, `go vet ./...`, and `go run golang.org/x/vuln/cmd/govulncheck@v1.6.0 ./...`.
