@@ -1,5 +1,7 @@
 module github.com/racerxdl/FakeJNI
 
-go 1.16
+go 1.25.0
 
-require github.com/sirupsen/logrus v1.8.1 // indirect
+require github.com/sirupsen/logrus v1.9.4
+
+require golang.org/x/sys v0.13.0 // indirect

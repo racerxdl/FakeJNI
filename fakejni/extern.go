@@ -4,11 +4,12 @@ package fakejni
 #include "fakejni.h"
 */
 import "C"
+import "unsafe"
 
-func GetJNIEnv() uintptr {
-	return uintptr(C.GetJNIEnv())
+func GetJNIEnv() unsafe.Pointer {
+	return C.GetJNIEnv()
 }
 
-func GetJVM() uintptr {
-	return uintptr(C.GetJVM())
+func GetJVM() unsafe.Pointer {
+	return C.GetJVM()
 }

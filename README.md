@@ -1,30 +1,49 @@
 # FakeJNI
-Golang FakeJNI for calling JNI Libraries from golang (with android support)
+Go FakeJNI implementation for calling JNI libraries from Go, with limited Android support.
 
 # Example
 
-See `example` folder
+The Linux example requires Go 1.25 or newer, cgo, `libdl`, and a C++11 compiler. It uses the JNI header bundled in this repository.
+
+```bash
+./example/java/build.sh
+(cd example && go run .)
+```
+
+To build the native library elsewhere, pass an output path explicitly:
+
+```bash
+./example/java/build.sh /tmp/libhello.so
+go run ./example -library /tmp/libhello.so
+```
+
+# Development
+
+```bash
+go fmt ./...
+go vet ./...
+go test ./...
+go build ./...
+```
+
+Linux CI runs the same checks, including the native integration smoke test.
 
 # TODO
 
-* Implement remaining JNI Methods
-* Cross-platform (now it only works on linux / android)
-* Better documentation
-* Better API 
-* Better README
+* Implement additional JNI methods as required by supported native libraries
+* Add platforms beyond Linux and Android
+* Improve runtime isolation and the public API
 
 # How it works
 
-The library works by redirecting **ALL** JNI Calls that a JNI library / app can call to golang side, and dealing with that
-inside golang. The project is subdivided in few parts:
+FakeJNI exposes JNI and JavaVM function tables to a native library. Supported calls cross the cgo boundary into Go and dispatch through an in-memory class, method, field, and object registry:
 
-* *gojni* => A Golang mock implementation of JNI. This deals with high level stuff like allocating objects, calling methods and so
-* *fakejni* => The proxy call from native JNI C to *gojni* package. This implements all methods from JNI and forwards to a singleton from *gojni* package
-* *android* => A small implementation of android classes mock. It doesnt do much but implements some functionality.
-* *java* => A really small implementation of basic java classes
+* *gojni* provides the high-level mock runtime, object storage, and handler registration.
+* *fakejni* exposes the native ABI and forwards implemented operations to the singleton runtime.
+* *android* provides a small set of configurable Android class mocks.
+* *java* provides minimal basic Java class mocks.
 
-All the calls are currently being redirected, but not all of them actually have a implementation. 
-You can check the implemented JNI calls at [fakejni/fakejni.go](fakejni/fakejni.go) and the uninimplemented calls at [fakejni/fakejni_nimpl.go](fakejni/fakejni_nimpl.go) 
+The function table covers the JNI surface, but many operations remain unsupported. Implemented calls are in [fakejni/fakejni.go](fakejni/fakejni.go); fatal placeholders are in [fakejni/fakejni_nimpl.go](fakejni/fakejni_nimpl.go).
 
 # Adding a class mock
 
@@ -53,7 +72,7 @@ of a x86-64 android vm and it will work fine. I have a working android docker at
 Besides that, you can write the golang app normally and when building:
 
 ```bash
-// Set the path correctly to your NDK Bundle
+# Set the path correctly for your NDK bundle.
 export CC=/opt/google/android/android-sdk-linux/ndk-bundle/toolchains/llvm/prebuilt/linux-x86_64/bin/i686-linux-android21-clang
 CGO_ENABLED=1 GOOS=android CGO_CXXFLAGS=-std=c++17 CGO_CFLAGS="-I$NDK/sysroot/usr/include" go build -o androidexec
 ```

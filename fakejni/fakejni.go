@@ -43,7 +43,7 @@ func JNI_FindClass(env CJNIEnv, cClassName *C.char) JClass {
 
 //export JNI_GetObjectMethodIDArgs
 func JNI_GetObjectMethodIDArgs(env CJNIEnv, obj JObject, methodId JMethodID, args *C.struct_MethodArgType) C.int {
-	log.Debugf("JNI_GetObjectMethodIDArgs(%d, %d, %d)", obj, methodId, args)
+	log.Debugf("JNI_GetObjectMethodIDArgs(%d, %d, %p)", obj, methodId, args)
 	class, _ := gojni.GetJNI().GetObjectClass(gojni.JObject(obj))
 	typedArgs := gojni.GetJNI().GetMethodIDArgs(class, gojni.JMethodID(methodId))
 	typedArgsLen := len(typedArgs)
@@ -58,7 +58,7 @@ func JNI_GetObjectMethodIDArgs(env CJNIEnv, obj JObject, methodId JMethodID, arg
 
 //export JNI_GetStaticMethodIDArgs
 func JNI_GetStaticMethodIDArgs(env CJNIEnv, class JClass, methodId JMethodID, args *C.struct_MethodArgType) C.int {
-	log.Debugf("JNI_GetStaticMethodIDArgs(%d, %d, %d)", class, methodId, args)
+	log.Debugf("JNI_GetStaticMethodIDArgs(%d, %d, %p)", class, methodId, args)
 	typedArgs := gojni.GetJNI().GetStaticMethodIDArgs(gojni.JClass(class), gojni.JMethodID(methodId))
 	typedArgsLen := len(typedArgs)
 	if args != nil {

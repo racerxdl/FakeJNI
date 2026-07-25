@@ -16,12 +16,16 @@ type JNIState struct {
 	localFrames      []*localFrame
 }
 
-var fakeJniEnv = &JNIState{
-	classMap:              make(map[string]*JClassHolder),
-	classRevMap:           make(map[JClass]string),
-	allocatedObjects:      make(map[JObject]*jniObj),
-	allocatedClassObjects: make(map[JObject]*jniObj),
+func newJNIState() *JNIState {
+	return &JNIState{
+		classMap:              make(map[string]*JClassHolder),
+		classRevMap:           make(map[JClass]string),
+		allocatedObjects:      make(map[JObject]*jniObj),
+		allocatedClassObjects: make(map[JObject]*jniObj),
+	}
 }
+
+var fakeJniEnv = newJNIState()
 
 // SetExceptionOccured sets if an exception has been ocurred in JNI
 func (j *JNIState) SetExceptionOccured() {
@@ -85,15 +89,24 @@ func (j *JNIState) GetObject(id JObject) (objType ArgType, content interface{}, 
 // If the object is pinned as global, it only mark as local deleted
 // This does not deallocate Class Objects
 func (j *JNIState) DeallocObject(id JObject) {
-	if id > nonClassObjectOffset {
-		if obj, ok := j.allocatedObjects[id]; ok {
-			if !obj.markedAsGlobal || obj.deletedAsGlobal {
-				delete(j.allocatedObjects, id)
-			} else {
-				obj.deletedAsLocal = true
-			}
-		}
-	} // Do not dealloc class objects
+	rawID := id
+	if rawID > globalObjectOffset {
+		rawID -= globalObjectOffset
+	}
+	if rawID <= nonClassObjectOffset {
+		return
+	}
+	rawID -= nonClassObjectOffset
+
+	obj, ok := j.allocatedObjects[rawID]
+	if !ok {
+		return
+	}
+	if !obj.markedAsGlobal || obj.deletedAsGlobal {
+		delete(j.allocatedObjects, rawID)
+		return
+	}
+	obj.deletedAsLocal = true
 }
 
 // AddClass adds a new class to the JNI State returning a class holder
@@ -111,7 +124,7 @@ func (j *JNIState) AddClass(className string) *JClassHolder {
 	j.lastClass = currentClass
 
 	// Don't allocate reflection data for base Class and Null Class
-	if className != "java.lang.Class" && className != "fullyNullClass" {
+	if className != "java/lang/Class" && className != "fullyNullClass" {
 		j.AllocClassObject(ArgTypeJObject, j.classMap[className].id, className)
 	}
 
@@ -196,7 +209,7 @@ func (j *JNIState) CallObjectMethod(obj JObject, methodId JMethodID, args []Type
 	}
 	obj, err = j.classMap[className].CallMethod(methodId, args)
 	if err != nil {
-		log.Errorf(err.Error())
+		log.Error(err)
 	}
 	return obj
 }
@@ -210,7 +223,7 @@ func (j *JNIState) CallStaticObjectMethod(classId JClass, methodId JMethodID, ar
 	}
 	obj, err := j.classMap[className].CallStaticMethod(methodId, args)
 	if err != nil {
-		log.Errorf(err.Error())
+		log.Error(err)
 		return -1
 	}
 	return obj
@@ -287,12 +300,13 @@ func (j *JNIState) PopLocalFrame(result JObject) {
 	}
 	currentFrame := j.localFrames[len(j.localFrames)-1]
 	j.localFrames = j.localFrames[:len(j.localFrames)-1]
-	if result != 0 {
-		for _, obj := range currentFrame.allocatedObjects {
-			if obj != result {
-				j.DeallocObject(obj)
-			}
+	for _, obj := range currentFrame.allocatedObjects {
+		if obj != result {
+			j.DeallocObject(obj)
 		}
+	}
+	if result != 0 && len(j.localFrames) > 0 {
+		j.AddToLocalFrame(result)
 	}
 }
 
